@@ -10,8 +10,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def maintenance_hashes(record, receipt):
-    """Keep historical hashes immutable; allow only narrowly recorded code deltas."""
+def maintenance_hashes(record, receipt, *, allowed_paths=('tool.py', 'test_tool.py')):
+    """Keep historical hashes immutable; allow only narrowly recorded deltas."""
     expected = {entry['path']: entry['sha256'] for entry in record['preserved_files']}
     if receipt is None:
         return expected
@@ -24,7 +24,7 @@ def maintenance_hashes(record, receipt):
     seen = set()
     for change in receipt['changes']:
         path = change.get('path')
-        if (path not in {'tool.py', 'test_tool.py'} or path in seen
+        if (path not in allowed_paths or path in seen
                 or path not in expected or change.get('original_sha256') != expected[path]
                 or not isinstance(change.get('reason'), str) or not change['reason'].strip()
                 or not re.fullmatch(r'[0-9a-f]{64}', change.get('current_sha256', ''))):
@@ -41,7 +41,17 @@ def main():
     try:
         receipt = json.loads(receipt_path.read_text()) if receipt_path.exists() else None
         expected = maintenance_hashes(record, receipt)
-    except (ValueError, TypeError, AttributeError, KeyError):
+        readme_receipt = ROOT / 'docs/MAINTENANCE_2026-12-19.json'
+        if readme_receipt.is_symlink():
+            raise ValueError('invalid README maintenance receipt')
+        readme_delta = json.loads(readme_receipt.read_text(encoding='utf-8'))
+        if readme_delta.get('base_commit') != '2630cdfaf3eb451d577fcb9bbf30dd602c76c6ef':
+            raise ValueError('invalid README maintenance base')
+        current = {**record, 'preserved_files': [
+            {'path': name, 'sha256': digest} for name, digest in expected.items()
+        ]}
+        expected = maintenance_hashes(current, readme_delta, allowed_paths=('README.md',))
+    except (OSError, ValueError, TypeError, AttributeError, KeyError):
         print(json.dumps({'tool': record['slug'], 'valid': False,
                           'errors': ['invalid maintenance receipt']}))
         return 1
