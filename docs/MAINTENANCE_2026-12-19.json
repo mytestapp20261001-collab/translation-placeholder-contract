@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "repository": "mytestapp20261001-collab/translation-placeholder-contract",
+  "repository_id": 1413304214,
+  "base_commit": "2630cdfaf3eb451d577fcb9bbf30dd602c76c6ef",
+  "date": "2026-12-19",
+  "changes": [
+    {
+      "path": "README.md",
+      "original_sha256": "beb01f8c3683aa9310b84f10a6a383e88bb37bf83d6137c740da77ac009b658d",
+      "current_sha256": "10c15c95234ca0043375e82a4abf0aba62b075b059c06929962ba3f4b2176a8a",
+      "reason": "Document the existing aggregate diagnostic budget and fail-closed CLI result."
+    }
+  ]
+}
